@@ -1,0 +1,354 @@
+@import "@solana/wallet-adapter-react-ui/styles.css";
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.pi-wallet {
+  background: url("https://vladika.love/wp-content/themes/yootheme/js/wallet-icon.png") !important;
+  background-size: contain;
+  width: 40px;
+  height: 40px;
+  display: inline-block;
+  position: absolute;
+  left: 19px;
+  top: 2px;
+}
+
+.wallet-adapter-button-trigger {
+  background: #ff554f !important;
+  border-radius: 4px !important; 
+  min-width: 145px !important;
+  text-align: center !important;
+  display: block !important;
+  position: relative !important;
+  color: #000 !important;
+}
+
+.wallet-adapter-button:not([disabled]):hover {
+  background-color: #ff554f !important;
+}
+
+.wallet-adapter-button-trigger .wallet-adapter-button-start-icon {
+  position: absolute !important;
+  top: 12px !important;
+}
+
+.w-caption{
+    padding-left: 35px !important;
+}
+
+/* Even more specific selectors for modal styles */
+div.wallet-adapter-modal-wrapper:not(.custom) {
+  background: #7b100f !important;
+}
+
+button.wallet-adapter-modal-button-close:not(.custom) {
+  color: #ff554f !important;
+}
+
+button.wallet-adapter-modal-button-close:not(.custom) svg {
+  fill: #000 !important; 
+}
+
+.wallet-widget-class {
+  text-align: center !important;
+}
+
+.wallet-adapter-modal-button-close {
+  background-color:#ff554f !important;
+}
+
+.wallet-adapter-modal-button-close svg {
+  fill: #000 !important; 
+}
+
+footer .wallet-widget-class {
+  padding-top: 30px;
+}
+
+/* Tooltip for ConnectButton */
+.wallet-adapter-button-trigger {
+  position: relative;
+  cursor: pointer;
+}
+
+.wallet-adapter-button-trigger::after {
+  content: "Connect or disconnect your wallet";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 10px 15px;
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 1000;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.wallet-adapter-button-trigger::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  border: 6px solid transparent;
+  border-top-color: #667eea;
+  margin-bottom: 4px;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.wallet-adapter-button-trigger:hover::after,
+.wallet-adapter-button-trigger:hover::before {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.stake-sol-btn {
+  text-transform: uppercase;
+  border: none;
+  border-radius: 5em;
+  padding: 25px 55px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff !important;
+  background: #ff554f !important;
+  position: relative;
+  cursor: pointer;
+  font-family: "Open Sans";
+}
+.stake-sol-btn:hover {
+  background: #ff8480 !important;
+}
+
+
+/* Stake Popup Styles */
+.stake-popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.stake-popup-content {
+  background-color: #fff;
+  width: 520px;
+  padding: 20px;
+  border-radius: 8px;
+  position: relative;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.stake-popup-header-logo {
+  background-image: url(../public/popup/popup-top.png);
+  background-repeat: no-repeat;
+  width: 517px;
+  height: 314px;
+  position: absolute;
+  top: -50px;
+  left: -20px;
+}
+
+.validator-metrics {
+  margin-bottom: 12px;
+  padding: 10px;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.validator-metrics p {
+  margin: 5px 0;
+}
+
+.stake-amount-input {
+  width: 100%;
+  padding: 12px;
+  margin: 12px 0;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 16px;
+}
+
+.stake-popup-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.confirm-button {
+  padding: 12px 24px;
+  background: #ff554f;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.confirm-button:hover {
+  background: #e04a46;
+}
+
+.cancel-button {
+  padding: 12px 24px;
+  background: white;
+  color: #333;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.cancel-button:hover {
+  background: #f5f5f5;
+}
+
+.stake-message {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.stake-message:empty {
+  display: none;
+}
+
+.wallet-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.wallet-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(5px);
+  background: rgba(17, 24, 39, 0.95); /* Gray-900 */
+  color: white;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 99999;
+
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+/* Показываем tooltip при наведении */
+.wallet-wrapper:hover .wallet-tooltip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Маленькая стрелочка */
+.wallet-tooltip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: rgba(17, 24, 39, 0.95) transparent transparent transparent;
+}
+footer .uk-container{
+  text-align: center !important;
+}
+
+button.wallet-adapter-button span.text-connected {
+  padding-left: 5px;
+}
+
+.success-popup-container .success-popup-signature-container div, .success-popup-container .success-popup-button-container div {
+  line-height: normal;
+}
+
+.success-popup-container .success-popup-button-container button {
+  font-weight: 700;
+  font-family: "Open Sans";
+  font-size: 20px;
+  margin: 20px auto;
+  padding: 20px 50px;
+}
+
+.success-popup-close {
+  position: absolute;
+  top: -106px;
+  right: -17px;
+  width: 20px;
+  height: 20px;
+  background: #5b0b0b;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #fff;
+  border-radius: 50%;
+  padding: 0px 8px 15px 8px;
+  font-family: "Open Sans";
+  font-weight: 600;
+  text-transform: inherit;
+}
+.black-btn-block .stake-sol-btn {
+  border: solid 4px #ffd4d3;
+  border-radius: 5em;
+  background: none;
+  text-transform: uppercase;
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffd4d3 !important;
+  padding: 10px 55px;
+  margin-top: 25px !important;
+  font-family: "Open Sans"
+}
+.black-btn-block .stake-sol-btn:hover {
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+.stake-btn-container {
+  display: table;
+  margin: 0 auto;
+}
+

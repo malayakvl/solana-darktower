@@ -1,0 +1,922 @@
+@import "@solana/wallet-adapter-react-ui/styles.css";
+
+.pi-wallet {
+  background: url("https://darktower.team/widget/dist/wallet-icon.png") !important;
+  background-size: contain !important;
+  width: 30px;
+  height: 30px;
+  display: inline-block;
+  position: absolute;
+  left: 15px;
+  top: 6px;
+}
+
+.wallet-adapter-button {
+  width: 155px;
+  min-width: 155px;
+}
+
+.wallet-adapter-modal-title {
+  font-size: 29px !important;
+  line-height: 1.1 !important;
+  margin-top: 73px !important;
+  margin-bottom: 20px !important;
+  font-weight: 700 !important;
+}
+
+.wallet-adapter-button-trigger {
+  background: #b8a269 !important;
+  border-radius: 0px !important;
+  min-width: 125px !important;
+  text-align: center !important;
+  display: block !important;
+  position: relative !important;
+  color: #fff !important;
+}
+
+.mobile-wallet-block .wallet-adapter-button {
+  width: 80px;
+  min-width: 80px !important;
+  margin-top: 30px;
+  margin-left: 20px;
+}
+
+
+
+
+.wallet-adapter-button:not([disabled]):hover {
+  background-color: #dbbe73 !important;
+}
+
+.wallet-adapter-button-trigger .wallet-adapter-button-start-icon {
+  position: absolute !important;
+  top: 12px !important;
+  display: none !important;
+}
+
+.w-caption {
+  padding-left: 35px !important;
+}
+
+/* Even more specific selectors for modal styles */
+div.wallet-adapter-modal-wrapper:not(.custom) {
+  background: #1a1a1a !important;
+}
+
+button.wallet-adapter-modal-button-close:not(.custom) {
+  color: #1a1a1a !important;
+}
+
+button.wallet-adapter-modal-button-close:not(.custom) svg {
+  fill: #000 !important;
+}
+
+.wallet-widget-class {
+  text-align: center !important;
+}
+
+.wallet-adapter-modal-button-close {
+  background-color: #bdaeae !important;
+}
+
+.wallet-adapter-modal-button-close svg {
+  fill: #000 !important;
+}
+
+footer .wallet-widget-class {
+  padding-top: 30px;
+}
+
+/* Tooltip for ConnectButton */
+.wallet-btn {
+  position: relative;
+  cursor: pointer;
+}
+
+.wallet-btn::after {
+  content: "Connect or disconnect your wallet";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 10px 15px;
+  border-radius: 6px;
+  white-space: nowrap;
+  z-index: 1000;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.wallet-btn::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  border: 6px solid transparent;
+  border-top-color: #667eea;
+  margin-bottom: 4px;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.wallet-btn:hover::after,
+.wallet-btn:hover::before {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.stake-sol-btn {
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-size: 1rem;
+  background-image: none;
+  margin: 19px 0 60px auto;
+  padding: 18px 42px 18px 41px;
+  border: none;
+  color: #fff !important;
+  background: #b8a269 !important;
+  position: relative;
+  cursor: pointer;
+  font-family: "Open Sans";
+  min-width: 225px;
+}
+
+.stake-sol-btn:hover {
+  background: #dbbe73 !important;
+  color: #b8a269 !important;
+}
+
+.stake-sol-btn:hover::after {
+  content: "Click to stake your SOL tokens";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: white;
+  padding: 8px 12px;
+  border-radius: 0px;
+  white-space: nowrap;
+  z-index: 1000;
+  font-size: 14px;
+  font-weight: normal;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.stake-sol-btn:hover::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: #333;
+  margin-bottom: 5px;
+}
+
+.stake-btn-error {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: #ff554f;
+  color: white;
+  padding: 12px 20px;
+  /* border-radius: 4px; */
+  z-index: 10000;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  animation: fadeIn 0.3s, fadeOut 0.3s 2.7s;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+.stake-popup-content {
+  width: 440px;
+  height: 340px;
+  border-radius: 10px;
+  padding: 15px;
+  background: #1a1a1a;
+  color: #fff !important;
+  position: relative;
+  margin-top: -100px !important;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+.stake-popup-header {
+  background-image: url(https://darktower.team/images/DT-1.png);
+  background-repeat: no-repeat;
+  width: 228px;
+  height: 57px;
+  position: absolute;
+  top: 26px;
+  left: 120px;
+  background-size: contain;
+}
+
+.stake-popup-tips {
+  margin-top: 95px;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+  color: #fff !important;
+  line-height: 20px;
+}
+
+.col-param {
+  width: 33%;
+  float: left;
+  padding-top: 25px;
+  text-align: center;
+  font-size: 24px;
+  color: #fff;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+.col-param span {
+  display: block;
+  font-size: 16px;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+  color: #fff;
+}
+
+.flex::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+
+.red-content-popup {
+  margin-top: 30px;
+  background-color: #fff;
+  color: #000;
+  margin: -15px;
+  width: calc(100% + 30px);
+  margin-top: 25px !important
+}
+
+.red-content {
+  padding: 0px 15px 10px 15px !important;
+}
+
+.text-amount {
+  text-align: right;
+  margin: 0px !important;
+}
+
+.amount-value {
+  font-size: 20px;
+}
+
+.stake-input {
+  background-color: #fff;
+  height: 45px;
+  border-width: 3px !important;
+  min-height: 60px !important;
+  border-color: #5c5134;
+  width: 100%;
+  color: #000;
+  font-weight: bold;
+  font-size: 30px;
+  text-align: right;
+  opacity: 1;
+}
+
+.input-container {
+  position: relative;
+}
+
+.i-sol {
+  background-image: url(../public/popup/sol.png);
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  background-size: contain;
+  position: absolute;
+  top: 12px;
+  left: 15px;
+}
+
+.stake-submit-btn {
+  background-color: #b8a269;
+  color: #fff;
+  text-transform: uppercase;
+  border: none;
+  padding: 15px 20px;
+  margin-top: 20px;
+  text-align: center;
+  margin: 20px auto;
+  font-size: 14px;
+  min-width: 225px;
+}
+
+.success-popup-confirm-close {}
+
+.stake-button-container {
+  text-align: center;
+}
+
+.text-footer {
+  color: black;
+  font-size: 14px;
+  display: inline-block;
+  line-height: 18px;
+  padding-bottom: 15px;
+}
+
+.i-wallet-phantom {
+  background-image: url(../public/wallets/phantom-icon.png);
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  display: inline-block;
+  background-size: contain;
+  position: absolute;
+  top: 12px;
+  left: 15px;
+}
+
+.i-wallet-solflare {
+  background-image: url(../public/wallets/solflare.png);
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  display: inline-block;
+  background-size: contain;
+  background-repeat: no-repeat;
+  position: absolute;
+  top: 12px;
+  left: 15px;
+}
+
+.i-wallet-coinbase {
+  background-image: url(../public/wallets/coinbase.png);
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  display: inline-block;
+  background-size: contain;
+  background-repeat: no-repeat;
+  position: absolute;
+  top: 12px;
+  left: 15px;
+}
+
+.text-connected-key {
+  font-size: 11px;
+}
+
+.text-connected {
+  display: inline-block;
+  color: #000;
+  margin-left: 10px;
+}
+
+.text-connect {
+  color: #000;
+}
+
+/* Base wrapper */
+.wallet-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+/* ------------------------
+    PHANTOM TOOLTIP STYLE
+   ------------------------ */
+.phantom-style {
+  position: absolute;
+  text-align: left;
+  padding: 16px 24px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #f5f3ff;
+  font-family: "Open Sans", Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+
+  background: #7c1010;
+  /* deep phantom purple */
+  border: 1px solid #7c1010;
+
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+
+  opacity: 0;
+  transform: translateY(5px) scale(0.9);
+  transition: opacity .18s ease, transform .18s cubic-bezier(.18, .89, .32, 1.28);
+
+  /* Phantom glow */
+  box-shadow:
+    0 0 20px rgba(122, 4, 6, 0.2),
+    0 0 40px rgba(154, 21, 21, 0.15);
+}
+
+/* Show on wrapper hover */
+.wallet-wrapper:hover .phantom-style {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* ---------------------------
+      ARROW (PHANTOM STYLE)
+   --------------------------- */
+
+.phantom-style::after {
+  content: "";
+  position: absolute;
+  border-style: solid;
+  border-width: 8px;
+  filter: drop-shadow(0 0 6px rgba(90, 2, 12, 0.25));
+}
+
+/* Top placement */
+.tooltip-top {
+  left: 50%;
+  bottom: calc(100% + 14px);
+  transform: translateX(-50%) translateY(5px) scale(0.9);
+}
+
+.wallet-wrapper:hover .tooltip-top {
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.tooltip-top::after {
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-color: #7c1010 transparent transparent transparent;
+}
+
+/* Bottom placement */
+.tooltip-bottom {
+  left: 50%;
+  top: calc(100% + 14px);
+  transform: translateX(-50%) translateY(-5px) scale(0.9);
+}
+
+.wallet-wrapper:hover .tooltip-bottom {
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.tooltip-bottom::after {
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%) rotate(180deg);
+  border-color: #7c1010 transparent transparent transparent;
+}
+
+/* X-shifts for edges */
+.shift-left {
+  left: 146px !important;
+  transform: translateY(0) scale(0.9) !important;
+}
+
+.shift-right {
+  left: calc(100% + 18px) !important;
+  transform: translateX(-100%) translateY(0) scale(0.9) !important;
+}
+
+footer .uk-container {
+  text-align: center !important;
+}
+
+#page\#3 {
+  text-align: center;
+}
+
+.success-popup-container {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  font-family: 'Open Sans', sans-serif;
+}
+
+.success-popup-content {
+  background: #fff;
+  border-radius: 16px;
+  padding: 30px;
+  width: 90%;
+  max-width: 457px;
+  text-align: center;
+  position: relative;
+}
+
+.success-popup-message {
+  color: #000;
+  margin: 20px 0;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+/* Success popup icon styles */
+.success-popup-icon {
+  /* background-image: url("../public/popup/popup2-top.png"); */
+  background-image: url(https://darktower.team/images/DT-1.png);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  width: 350px;
+  height: 105px;
+  margin: 0 auto 15px;
+  top: 20px;
+  left: 35px;
+  position: absolute;
+}
+
+.success-popup-button-text-content {
+  display: block;
+  margin-top: 102px;
+}
+
+/* Success popup close button styles */
+.success-popup-close-button {
+  background: #b8a269;
+  color: #fff;
+  border: none;
+  /* border-radius: 5em; */
+  padding: 14px 32px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  /* width: 100%; */
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+}
+
+.transaction-link {
+  display: block;
+  margin-top: 10px;
+  color: #fff;
+  text-decoration: underline;
+  font-size: 16px;
+}
+
+.faq-heart-img {
+  position: relative;
+}
+
+#faq_heart_img .stake-sol-btn {
+  background: transparent !important;
+  color: #7a0f0c !important;
+  border: solid 3px #7a0f0c;
+  position: absolute;
+  top: 220px;
+  left: 80px;
+  width: 215px;
+  padding: 10px 0px !important;
+}
+
+/* Success popup explorer link styles */
+.success-popup-explorer-link {
+  color: #fff;
+  text-decoration: underline;
+  font-size: 16px;
+  display: inline-block;
+}
+
+/* .success-popup-explorer-link:hover {
+  background: #ff8480;
+  color: #fff;
+} */
+
+/* Success popup link container styles */
+.success-popup-link-container {
+  margin-bottom: 25px;
+  color: #000 !important;
+}
+
+/* Success popup button container styles */
+.success-popup-button-container {
+  padding: 20px;
+  margin: 0 -30px -30px -30px;
+  background-color: #fff;
+}
+
+/* Success popup button text styles */
+.success-popup-button-text {
+  color: #000;
+  font-size: 16px;
+  margin-bottom: 15px;
+  text-align: center;
+  padding: 0px 30px;
+  line-height: normal;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+
+}
+
+.success-popup-signature-container {
+  color: #fff !important;
+  padding: 15px;
+  margin-top: 95px;
+  margin-bottom: 25px;
+  text-align: center;
+  line-height: normal !important;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+.success-popup-close {
+  position: absolute;
+  top: -12px;
+  right: -17px;
+  background: none;
+  border: medium;
+  font-size: 20px;
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+}
+
+.stake-popup-content .col-param {
+  font-size: 32px;
+  /* font-family: "Open Sans"; */
+  margin: 0 !important;
+}
+
+.stake-popup-content .col-param span {
+  margin-top: 0px !important;
+}
+
+.red-content-popup {
+  border-radius: 0 0 10px 10px;
+}
+
+.stake-input {
+  border-radius: 5px;
+  font-size: 44px;
+  padding: 5px 0 !important;
+  font-family: "Open Sans";
+}
+
+.i-sol {
+  width: 32px;
+  height: 32px;
+}
+
+.stake-submit-btn {
+  font-weight: 700;
+  font-family: "Open Sans";
+  font-size: 20px;
+}
+
+.stake-popup-content .flex button {
+  position: absolute;
+  top: -90px;
+  right: -20px;
+  background: #1a1a1a;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #fff;
+  border-radius: 50%;
+  padding: 5px 14px 8px 14px;
+  font-family: "Open Sans";
+  font-weight: 600;
+  text-transform: inherit;
+}
+
+.black-btn-block .stake-sol-btn {
+  border: solid 4px #ffd4d3;
+  border-radius: 5em;
+  background: none;
+  text-transform: uppercase;
+  font-size: 22px;
+  font-weight: 600;
+  color: #ffd4d3 !important;
+  padding: 10px 55px;
+  margin-top: 25px !important;
+  font-family: "Open Sans"
+}
+
+.black-btn-block .stake-sol-btn:hover {
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+.stake-btn-container {
+  display: table;
+  margin: 0 auto;
+  float: right;
+}
+
+.success-popup-confirm-close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 32px;
+  height: 31px;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  color: #000;
+  border-radius: 50%;
+  padding: 2px 8px 15px;
+  font-family: Open Sans;
+  font-weight: 600;
+  text-transform: inherit;
+  z-index: 999;
+  font-size: 16px;
+}
+
+footer .wallet-container {
+  display: none !important;
+}
+
+.success-popup-container .success-popup-signature-container div,
+.success-popup-container .success-popup-button-container div {
+  line-height: normal;
+}
+
+.success-popup-close-button {
+  font-weight: 700;
+  font-family: "Open Sans";
+  font-size: 20px;
+  margin: 20px auto;
+  padding: 12px 50px;
+}
+
+.success-popup-close {
+  position: absolute;
+  top: -10px;
+  right: -17px;
+  width: 32px;
+  height: 32px;
+  background: #fff;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  color: #000;
+  border-radius: 50%;
+  padding: 0px 8px 15px 8px;
+  font-family: "Open Sans";
+  font-weight: 600;
+  text-transform: inherit;
+}
+
+.success-popup-explorer-link-new {
+  color: #000;
+  text-decoration: underline;
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 10px;
+  display: block;
+  text-align: center;
+  font-family: Open Sans, Roboto, Helvetica Neue, Helvetica, Arial, sans-serif;
+}
+
+.mobile-wallet {
+  display: none;
+}
+
+.success-popup-inner {
+  position: fixed !important;
+  top: 120px !important;
+  margin-top: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .desktop-wallet {
+    display: none !important;
+  }
+
+  .mobile-wallet {
+    display: block;
+  }
+
+  .mobile-h-block {
+    width: 400px !important;
+  }
+
+  .u-logo {
+    float: left;
+  }
+
+  .wallet-adapter-button {
+    width: 125px !important;
+  }
+
+  .wallet-adapter-modal-list .wallet-adapter-button {
+    width: 100% !important;
+  }
+
+  .wallet-adapter-button .font-bold {
+    padding-left: 10px !important;
+  }
+
+  .wallet-adapter-dropdown {
+    margin-top: 29px !important;
+  }
+
+  /* .wallet-wrapper {
+    margin-left: 10px;
+  } */
+
+  .u-header .u-image-1 {
+    width: 180px !important;
+  }
+
+  .mobile-wallet {
+    margin-top: -5px;
+  }
+
+
+  .u-header .u-menu-1 {
+    margin-top: -41px;
+    margin-bottom: 22px;
+    margin-right: 45px;
+  }
+
+  .i-wallet-phantom {
+    left: 6px !important;
+  }
+
+  .stake-btn-container {
+    float: inherit !important;
+    width: 100%;
+    text-align: center;
+  }
+
+  .text-connect {
+    padding-left: 10px !important;
+  }
+
+  .font-connected {
+    padding-left: 15px !important;
+  }
+
+  .pi-wallet {
+    width: 24px;
+    height: 24px;
+    top: 9px;
+  }
+
+  .wallet-adapter-dropdown {
+    padding-left: 10px;
+  }
+
+  .element {
+    width: 90%;
+  }
+
+  .stake-popup-content {
+    width: 90%;
+  }
+
+  .stake-popup-header {
+    width: 90%;
+    height: 57px;
+    position: absolute;
+    top: 26px;
+    left: inherit;
+    background-position: center;
+  }
+
+  .success-popup-icon {
+    width: 90%;
+    height: 57px;
+    position: absolute;
+    top: 26px;
+    left: inherit;
+    background-position: center;
+  }
+
+  .stake-popup-content {
+    position: absolute;
+    top: 140px;
+  }
+
+  .success-popup-container {
+    top: 140px !important;
+    position: fixed !important;
+  }
+
+  .success-popup-inner {
+    position: fixed !important;
+    top: 120px !important;
+    margin-top: 0px !important;
+  }
+}
+
+.wallet-adapter-modal-wrapper {
+  border-radius: 0px !important;
+}
+.font-connected {
+  padding-left: 15px !important;
+}
