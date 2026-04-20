@@ -27,10 +27,23 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
   useEffect(() => {
     if (window.subscribeToGlobalWalletState) {
       const unsub = window.subscribeToGlobalWalletState(setGlobalState);
-      setGlobalState(window.globalWalletState || { connected: false, publicKey: null, walletName: null });
+      if (window.globalWalletState) {
+        setGlobalState(window.globalWalletState);
+      }
       return unsub;
     }
   }, []);
+
+  // Sync LOCAL wallet state (if connected here) to GLOBAL state
+  useEffect(() => {
+    if (wallet.connected && wallet.publicKey && window.updateGlobalWalletState) {
+      window.updateGlobalWalletState({
+        connected: true,
+        publicKey: wallet.publicKey.toBase58(),
+        walletName: wallet.wallet?.adapter.name.toLowerCase() || null
+      });
+    }
+  }, [wallet.connected, wallet.publicKey, wallet.wallet]);
 
   // Wait for Solflare to be ready
   const waitForSolflare = async () => {
@@ -47,20 +60,33 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
   const handleStake = async () => {
     if (onClick) onClick();
 
-    // Adapter напрямую (Phantom / Solflare)
-    const adapterConnected = wallet.connected && wallet.publicKey;
+    const adapterConnected = wallet.connected && !!wallet.publicKey;
+    const backpackConnected = globalState.connected && !!globalState.publicKey;
 
-    // Глобальное состояние (Backpack)
-    const backpackConnected = globalState.connected && globalState.publicKey;
+    // Check window.globalWalletState directly in case component state is stale
+    const windowGlobalConnected = window.globalWalletState?.connected && !!window.globalWalletState?.publicKey;
+
+    console.log('--- Handle Stake Check ---');
+    console.log('Adapter connected:', adapterConnected);
+    console.log('Global component state connected:', backpackConnected);
+    console.log('Window global state connected:', windowGlobalConnected);
+    console.log('Global state data:', globalState);
+    console.log('Window global state data:', window.globalWalletState);
 
     // 1️⃣ Adapter напрямую
-    if (wallet.connected && wallet.publicKey) {
+    if (adapterConnected) {
+      console.log('Proceeding with adapter connection');
       setIsPopupOpen(true);
       return;
     }
 
     // 2️⃣ Глобальное состояние
-    if (globalState.connected && globalState.publicKey) {
+    if (backpackConnected || windowGlobalConnected) {
+      console.log('Proceeding with global state connection');
+      // If window state is more up to date, sync it
+      if (windowGlobalConnected && !backpackConnected && window.globalWalletState) {
+        setGlobalState(window.globalWalletState);
+      }
       setIsPopupOpen(true);
       return;
     }
@@ -69,7 +95,7 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
     const stored = localStorage.getItem('walletState');
     if (stored) {
       const parsed = JSON.parse(stored);
-      if (parsed.connected && parsed.walletName === 'Solflare') {
+      if (parsed.connected && parsed.walletName?.toLowerCase() === 'solflare') {
         console.log('⚡ Solflare detected in localStorage, waiting for adapter...');
         try {
           // ждем пока adapter реально подключится
@@ -79,7 +105,7 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
             const newState = {
               connected: true,
               publicKey: window.solflare.publicKey.toString(),
-              walletName: 'Solflare',
+              walletName: 'solflare',
             };
             if (window.updateGlobalWalletState) {
               window.updateGlobalWalletState(newState);
@@ -94,7 +120,7 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
       }
     }
     console.log('globalState.walletName', globalState.walletName)
-    if (globalState.walletName === 'Backpack' && !globalState.connected) {
+    if (globalState.walletName?.toLowerCase() === 'backpack' && !globalState.connected) {
       console.log('⚡ Backpack detected in localStorage, waiting for adapter...');
       try {
         await window.backpack.connect();
@@ -103,7 +129,7 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
           const newState = {
             connected: true,
             publicKey: window.backpack.publicKey.toString(),
-            walletName: 'Backpack',
+            walletName: 'backpack',
           };
           if (window.updateGlobalWalletState) {
             window.updateGlobalWalletState(newState);

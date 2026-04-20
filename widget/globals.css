@@ -369,6 +369,18 @@ footer .wallet-widget-class {
   left: 15px;
 }
 
+.i-wallet-backpack {
+  background-image: url(../public/wallets/backpack.png);
+  width: 24px;
+  height: 24px;
+  display: inline-block;
+  background-size: contain;
+  background-repeat: no-repeat;
+  position: absolute;
+  top: 12px;
+  left: 15px;
+}
+
 .text-connected-key {
   font-size: 11px;
 }
@@ -917,6 +929,20 @@ footer .wallet-container {
 .wallet-adapter-modal-wrapper {
   border-radius: 0px !important;
 }
+
 .font-connected {
   padding-left: 15px !important;
+}
+
+
+/* Скрываем вообще все кошельки из списка */
+.wallet-adapter-modal-list li {
+  display: none !important;
+}
+
+/* Показываем только разрешенные по атрибуту alt у иконок */
+.wallet-adapter-modal-list li:has(img[alt="Backpack icon"]),
+.wallet-adapter-modal-list li:has(img[alt="Phantom icon"]),
+.wallet-adapter-modal-list li:has(img[alt="Solflare icon"]) {
+  display: block !important;
 }
