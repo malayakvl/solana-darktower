@@ -21,7 +21,6 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
   });
   const hasWallet = wallet.connected && wallet.publicKey
     || globalState.connected && globalState.publicKey;
-  console.log('hasWallet', hasWallet);
 
   // Подписка на глобальный state
   useEffect(() => {
@@ -119,7 +118,6 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
         }
       }
     }
-    console.log('globalState.walletName', globalState.walletName)
     if (globalState.walletName?.toLowerCase() === 'backpack' && !globalState.connected) {
       console.log('⚡ Backpack detected in localStorage, waiting for adapter...');
       try {

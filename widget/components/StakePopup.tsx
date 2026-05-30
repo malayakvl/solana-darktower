@@ -17,51 +17,47 @@ const MIN_STAKE = 0.01;
 interface StakePopupProps {
   isOpen: boolean;
   onClose: () => void;
-  wallet?: {
-    connected: boolean;
-    publicKey: PublicKey | null;
-    sendTransaction?: (tx: Transaction, connection: Connection) => Promise<string>;
-    signTransaction?: (tx: Transaction) => Promise<Transaction>;
-  };
-  devModeEnabled?: boolean;
-  globalPublicKey?: any;
-  globalWalletName?: string | null;
 }
 
 export const StakePopup: React.FC<StakePopupProps> = ({
   isOpen,
   onClose,
-  wallet: propWallet,
-  globalPublicKey,
-  globalWalletName
 }) => {
-  const walletContext = useWallet();
-  const effectiveWallet = propWallet || walletContext;
+  // const walletContext = useWallet();
+  // const effectiveWallet = propWallet || walletContext;
+  const {
+    publicKey,
+    connected,
+    sendTransaction,
+    disconnect,
+  } = useWallet();
 
-  const getPublicKey = (): PublicKey | null => {
-    if (effectiveWallet?.publicKey) return effectiveWallet.publicKey;
-    if (walletContext.publicKey) return walletContext.publicKey;
+  // const getPublicKey = (): PublicKey | null => {
+  //   if (effectiveWallet?.publicKey) return effectiveWallet.publicKey;
+  //   if (walletContext.publicKey) return walletContext.publicKey;
+  //
+  //   // Fallback to global state if provided
+  //   if (globalPublicKey) {
+  //     try {
+  //       return new PublicKey(globalPublicKey.toString());
+  //     } catch (e) {
+  //       console.warn('Invalid globalPublicKey passed to StakePopup:', e);
+  //     }
+  //   }
+  //
+  //   if (typeof window !== 'undefined' && (window as any).solana?.publicKey) {
+  //     try {
+  //       return new PublicKey((window as any).solana.publicKey.toString());
+  //     } catch (e) { console.error(e); }
+  //   }
+  //   return null;
+  // };
 
-    // Fallback to global state if provided
-    if (globalPublicKey) {
-      try {
-        return new PublicKey(globalPublicKey.toString());
-      } catch (e) {
-        console.warn('Invalid globalPublicKey passed to StakePopup:', e);
-      }
-    }
-
-    if (typeof window !== 'undefined' && (window as any).solana?.publicKey) {
-      try {
-        return new PublicKey((window as any).solana.publicKey.toString());
-      } catch (e) { console.error(e); }
-    }
-    return null;
-  };
-
-  const publicKeyToUse = getPublicKey();
-  const isConnected = !!publicKeyToUse;
-
+  // const publicKeyToUse = getPublicKey();
+  // const isConnected = !!publicKey;
+  const effectivePublicKey = publicKey;
+  const isConnected = !!publicKey || !!(window as any)?.globalWalletState?.publicKey;
+  const [walletKey, setWalletKey] = useState<string | null>(null);
 
   const [amount, setAmount] = useState('');
   const [message, setMessage] = useState('');
@@ -74,6 +70,7 @@ export const StakePopup: React.FC<StakePopupProps> = ({
   const [skipRate, setSkipRate] = useState<number | null>(null);
   const isSubmittingRef = useRef(false);
 
+
   // ✅ Инициализация Connection без WebSocket
   const connection = useMemo(
     () => new Connection('https://mainnet.helius-rpc.com/?api-key=749e48d5-4f8a-4736-931a-d588a9f99cab', 'confirmed'),
@@ -84,13 +81,34 @@ export const StakePopup: React.FC<StakePopupProps> = ({
   const cachedRentExempt = useRef<number | null>(null);
 
   useEffect(() => {
+    if (publicKey) {
+      setWalletKey(publicKey.toBase58());
+      return;
+    }
+
+    if (window?.globalWalletState?.publicKey) {
+      setWalletKey(window.globalWalletState.publicKey);
+    }
+  }, [publicKey]);
+
+
+  useEffect(() => {
     if (!isOpen) return;
     const updateCache = async () => {
       try {
-        const [blockhashInfo, rentExempt] = await Promise.all([
+        // const [blockhashInfo, rentExempt] = await Promise.all([
+        //   connection.getLatestBlockhash(),
+        //   connection.getMinimumBalanceForRentExemption(StakeProgram.space)
+        // ]);
+        const [blockhashInfo, rentExempt]: [
+          Awaited<ReturnType<typeof connection.getLatestBlockhash>>,
+          number
+        ] = await Promise.all([
           connection.getLatestBlockhash(),
           connection.getMinimumBalanceForRentExemption(StakeProgram.space)
         ]);
+        console.log('Blockhash Info:', blockhashInfo);
+        console.log('Rent Exempt:', rentExempt);
         cachedBlockhash.current = blockhashInfo;
         cachedRentExempt.current = rentExempt;
       } catch (err: any) { console.error('Cache error:', err.message); }
@@ -101,16 +119,54 @@ export const StakePopup: React.FC<StakePopupProps> = ({
   }, [isOpen, connection]);
 
   useEffect(() => {
-    if (!isOpen || !isConnected || !publicKeyToUse) {
+    if (!isOpen || !publicKey) {
       setAvailableBalance(null);
       return;
     }
     // Removed AbortController as 'signal' option is not supported by getBalance with commitment string
-    connection.getBalance(publicKeyToUse, 'confirmed')
+    connection.getBalance(publicKey, 'confirmed')
       .then(lamports => setAvailableBalance(lamports / LAMPORTS_PER_SOL))
       .catch(() => setAvailableBalance(null));
     // No cleanup needed for AbortController if it's not used
-  }, [isOpen, isConnected, publicKeyToUse, connection]);
+  }, [isOpen, publicKey, connection]);
+
+
+  useEffect(() => {
+    if (!isOpen || !walletKey) {
+      setAvailableBalance(null);
+      return;
+    }
+console.log('====== GET BALANCE =====')
+    connection
+        .getBalance(new PublicKey(walletKey), 'confirmed')
+        .then((lamports) => {
+          setAvailableBalance(lamports / LAMPORTS_PER_SOL);
+        })
+        .catch((err) => {
+          console.error('Balance error:', err);
+          setAvailableBalance(null);
+        });
+
+  }, [isOpen, walletKey, connection]);
+
+
+//   useEffect(() => {
+//     if (!isOpen || !effectivePublicKey) {
+//       setAvailableBalance(null);
+//       return;
+//     }
+// console.log(connection);
+//     connection
+//         .getBalance(effectivePublicKey, 'confirmed')
+//         .then((lamports) => {
+//           setAvailableBalance(lamports / LAMPORTS_PER_SOL);
+//         })
+//         .catch((err) => {
+//           console.error('Balance error:', err);
+//           setAvailableBalance(null);
+//         });
+//
+//   }, [isOpen, effectivePublicKey, connection]);
 
 
   useEffect(() => {
@@ -119,14 +175,14 @@ export const StakePopup: React.FC<StakePopupProps> = ({
       return;
     }
 
-    if (!publicKeyToUse) {
+    if (!publicKey) {
       setAvailableBalance(null);
       return;
     }
 
 
     connection
-      .getBalance(publicKeyToUse, 'confirmed')
+      .getBalance(publicKey, 'confirmed')
       .then(lamports => {
         const bal = lamports / LAMPORTS_PER_SOL;
         setAvailableBalance(bal);
@@ -136,7 +192,7 @@ export const StakePopup: React.FC<StakePopupProps> = ({
         setAvailableBalance(null);
       });
 
-  }, [isOpen, publicKeyToUse, connection]);   // ← только эти три зависимости
+  }, [isOpen, publicKey, connection]);   // ← только эти три зависимости
 
 
   useEffect(() => {
@@ -169,9 +225,9 @@ export const StakePopup: React.FC<StakePopupProps> = ({
     // }
     // return;
 
-    if (isSubmittingRef.current) return;
+    // if (isSubmittingRef.current) return;
 
-    if (!publicKeyToUse) {
+    if (!walletKey) {
       // setAmountError('Wallet not connected');
       return;
     }
@@ -180,11 +236,10 @@ export const StakePopup: React.FC<StakePopupProps> = ({
       return;
     }
     const num = parseFloat(amount);
-
-    if (globalWalletName === 'Solflare' && availableBalance !== null && num >= availableBalance - 0.000000001) {
-      setAmountError(`Not enough SOL`);
-      return;
-    }
+    // if (globalWalletName === 'Solflare' && availableBalance !== null && num >= availableBalance - 0.000000001) {
+    //   setAmountError(`Not enough SOL`);
+    //   return;
+    // }
 
     if (isNaN(num) || num < MIN_STAKE) {
       setAmountError(`Minimum ${MIN_STAKE} SOL`);
@@ -210,25 +265,28 @@ export const StakePopup: React.FC<StakePopupProps> = ({
       const lamports = Math.floor(num * LAMPORTS_PER_SOL) + rentExempt;
 
       const stakeAccount = Keypair.generate();
+      
+      // Create PublicKey from walletKey string
+      const walletPublicKey = new PublicKey(walletKey!);
 
       const tx = new Transaction().add(
         StakeProgram.createAccount({
-          fromPubkey: publicKeyToUse,
+          fromPubkey: walletPublicKey,
           stakePubkey: stakeAccount.publicKey,
           authorized: {
-            staker: publicKeyToUse,
-            withdrawer: publicKeyToUse,
+            staker: walletPublicKey,
+            withdrawer: walletPublicKey,
           },
           lamports,
         }),
         StakeProgram.delegate({
           stakePubkey: stakeAccount.publicKey,
-          authorizedPubkey: publicKeyToUse,
+          authorizedPubkey: walletPublicKey,
           votePubkey: VOTE_ACCOUNT,
         })
       );
 
-      tx.feePayer = publicKeyToUse;
+      tx.feePayer = walletPublicKey;
       tx.recentBlockhash = blockhash;
 
       // ────────────────────────────────────────────────
@@ -236,26 +294,64 @@ export const StakePopup: React.FC<StakePopupProps> = ({
       // ────────────────────────────────────────────────
 
       setMessage('Waiting for wallet signature...');
-      let providerNew = null;
-      if (globalWalletName === 'Solflare') {
-        providerNew = (window as any).solflare;
-      } else if (globalWalletName === 'Phantom') {
-        providerNew = (window as any).phantom?.solana;
-      } else if (globalWalletName === 'Backpack') {
-        providerNew = (window as any).backpack?.solana;
-      } else if (globalWalletName === 'Coinbase') {
-        providerNew = (window as any).coinbase?.solana;
-      } else if (globalWalletName === 'OKX') {
-        providerNew = (window as any).okx?.solana;
-      } else if (globalWalletName === 'Brave') {
-        providerNew = (window as any).brave?.solana;
-      } else if (globalWalletName === 'Trust') {
-        providerNew = (window as any).trust?.solana;
-      } else if (globalWalletName === 'Ledger') {
-        providerNew = (window as any).ledger?.solana;
+      
+      // Determine which wallet provider to use based on what's connected
+      let provider = null;
+      
+      // Check window.globalWalletState to see which wallet is connected
+      const globalState = (window as any).globalWalletState;
+      const walletName = globalState?.walletName;
+      
+      // console.log('Connected wallet name:', walletName);
+      // console.log('Global state:', globalState);
+      // console.log('Available providers:', {
+      //   solflare: !!(window as any).solflare,
+      //   backpack: !!(window as any).backpack,
+      //   phantom: !!(window as any).phantom?.solana,
+      //   solana: !!(window as any).solana
+      // });
+      
+      // Try to determine provider by wallet name first
+      if (walletName) {
+        const nameLower = walletName.toLowerCase();
+        
+        if (nameLower.includes('solflare')) {
+          provider = (window as any).solflare;
+          console.log('Using Solflare provider');
+        } else if (nameLower.includes('backpack')) {
+          provider = (window as any).backpack;
+          console.log('Using Backpack provider');
+        } else if (nameLower.includes('coinbase')) {
+          provider = (window as any).coinbase?.solana;
+          console.log('Using Coinbase provider');
+        } else if (nameLower.includes('phantom')) {
+          provider = (window as any).phantom?.solana;
+          console.log('Using Phantom provider');
+        }
       }
-
-      const provider = providerNew || (window as any).solana || (window as any).phantom?.solana;
+      
+      // Fallback: try to detect from connected providers
+      if (!provider) {
+        console.log('No wallet name detected, trying fallback detection...');
+        
+        // Check which provider is actually connected
+        if ((window as any).solflare?.isConnected || (window as any).solflare?.publicKey) {
+          provider = (window as any).solflare;
+          console.log('Fallback: Using Solflare');
+        } else if ((window as any).backpack?.isConnected || (window as any).backpack?.publicKey) {
+          provider = (window as any).backpack;
+          console.log('Fallback: Using Backpack');
+        } else if ((window as any).phantom?.solana?.isConnected || (window as any).phantom?.solana?.publicKey) {
+          provider = (window as any).phantom?.solana;
+          console.log('Fallback: Using Phantom');
+        } else if ((window as any).solana?.isConnected || (window as any).solana?.publicKey) {
+          provider = (window as any).solana;
+          console.log('Fallback: Using window.solana');
+        }
+      }
+      
+      console.log('Final provider:', provider);
+      
       if (!provider?.signTransaction) {
         throw new Error('Wallet does not support signTransaction');
       }
@@ -269,63 +365,205 @@ export const StakePopup: React.FC<StakePopupProps> = ({
       // Now send the fully signed transaction ourselves
       setMessage('Sending transaction...');
 
-      const signature = await connection.sendRawTransaction(signedTx.serialize(), {
-        skipPreflight: false,           // recommended: let RPC simulate first
-        preflightCommitment: 'confirmed',
-        maxRetries: 3,
-      });
+      // ═══════════════════════════════════════════════════
+      // 🧪 TEST MODE: Comment out real transaction for testing
+      // ═══════════════════════════════════════════════════
+      const TEST_MODE = false; // Set to false for real transactions
+      
+      let signature: string;
+      
+      if (TEST_MODE) {
+        console.log('🧪 TEST MODE: Simulating successful transaction...');
+        await new Promise(r => setTimeout(r, 2000)); // Simulate delay
+        signature = '5K9uN8P3WpY7z9L2XqR4mJ6tV8wB3cD1eF2gH3iJ4kL5mN6oP7qR8sT9uV0wX1yZ2A3B4C5D6E7F8G9H0'; // Fake signature
+        console.log('🧪 TEST MODE: Using fake signature:', signature);
+      } else {
+        // REAL TRANSACTION (uncomment when ready)
+        signature = await connection.sendRawTransaction(signedTx.serialize(), {
+          skipPreflight: false,           // recommended: let RPC simulate first
+          preflightCommitment: 'confirmed',
+          maxRetries: 3,
+        });
+      }
 
       setMessage('Confirming on-chain...');
 
-      // Wait for confirmation
+      // ═══════════════════════════════════════════════════
+      // 🧪 TEST MODE: Skip real confirmation for testing
+      // ═══════════════════════════════════════════════════
       let confirmed = false;
-      for (let i = 0; i < 40; i++) {
-        const { value: statuses } = await connection.getSignatureStatuses([signature]);
-        const status = statuses[0];
+      
+      if (!TEST_MODE) {
+        // REAL CONFIRMATION (only when TEST_MODE = false)
+        for (let i = 0; i < 40; i++) {
+          const { value: statuses } = await connection.getSignatureStatuses([signature]);
+          const status = statuses[0];
 
-        if (status?.err) {
-          throw new Error(`Transaction failed: ${JSON.stringify(status.err)}`);
+          if (status?.err) {
+            throw new Error(`Transaction failed: ${JSON.stringify(status.err)}`);
+          }
+
+          if (
+            status?.confirmationStatus === 'confirmed' ||
+            status?.confirmationStatus === 'finalized'
+          ) {
+            confirmed = true;
+            break;
+          }
+
+          await new Promise((r) => setTimeout(r, 2000));
         }
 
-        if (
-          status?.confirmationStatus === 'confirmed' ||
-          status?.confirmationStatus === 'finalized'
-        ) {
-          confirmed = true;
-          break;
+        if (!confirmed) {
+          throw new Error('Confirmation timeout');
         }
-
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-
-      if (!confirmed) {
-        throw new Error('Confirmation timeout');
+      } else {
+        // TEST MODE: Auto-confirm
+        console.log('🧪 TEST MODE: Auto-confirming transaction...');
+        await new Promise(r => setTimeout(r, 1500)); // Simulate confirmation
+        confirmed = true;
       }
 
       setIsSubmitting(false);
       isSubmittingRef.current = false;
 
-      if (typeof window !== 'undefined' && (window as any).showSuccessPopup) {
-        (window as any).showSuccessPopup(
-          `Transaction Successful!\n\nSignature: ${signature}\n\nView on Solana Explorer: https://solana.fm/tx/${signature}`
-        );
-      }
+      console.log('Transaction successful! Showing success popup...');
+      console.log('Signature:', signature);
+      
+      // Show success popup directly instead of using window.showSuccessPopup
+      onClose(); // Close the stake popup first
+      
+      // Create success popup container
+      const container = document.createElement('div');
+      container.id = 'success-popup-container';
+      container.style.position = 'fixed';
+      container.style.inset = '0';
+      container.style.background = 'rgba(0,0,0,0.6)';
+      container.style.display = 'flex';
+      container.style.alignItems = 'center';
+      container.style.justifyContent = 'center';
+      container.style.zIndex = '10000';
+
+      // Create popup content
+      const popup = document.createElement('div');
+      popup.className = 'success-popup-inner';
+      popup.style.background = '#1a1a1a';
+      popup.style.padding = '30px';
+      popup.style.width = '90%';
+      popup.style.maxWidth = '415px';
+      popup.style.textAlign = 'center';
+      popup.style.position = 'relative';
+      popup.style.marginTop = '120px';
+
+      // Success icon
+      const icon = document.createElement('div');
+      icon.className = 'success-popup-icon';
+
+      // Close button
+      const closeIcon = document.createElement('div');
+      closeIcon.className = 'success-popup-close';
+      closeIcon.innerHTML = '&times;';
+      closeIcon.style.position = 'absolute';
+      closeIcon.style.top = '-20px';
+      closeIcon.style.right = '-22px';
+      closeIcon.style.color = '#000';
+      closeIcon.style.fontSize = '19px';
+      closeIcon.style.cursor = 'pointer';
+      closeIcon.onclick = () => {
+        if (document.body.contains(container)) {
+          document.body.removeChild(container);
+        }
+      };
+
+      // Signature container - only title text, no signature hash
+      const signatureContainer = document.createElement('div');
+      signatureContainer.className = 'success-popup-signature-container';
+      
+      const signatureTitle = document.createElement('div');
+      signatureTitle.textContent = "You've successfully delegated SOL to Darktower. Your stake will start earning rewards from the next epoch.";
+      signatureTitle.style.color = '#fff';
+      signatureTitle.style.fontSize = '16px';
+      signatureTitle.style.marginBottom = '8px';
+      signatureTitle.style.lineHeight = '1.5';
+
+      signatureContainer.appendChild(signatureTitle);
+
+      // Button container with text and close button
+      const buttonContainer = document.createElement('div');
+      buttonContainer.className = 'success-popup-button-container';
+      buttonContainer.style.marginTop = '25px';
+
+      const buttonText = document.createElement('div');
+      buttonText.textContent = "You can stake tokens in your wallet's `Staking` tab. Feeling fancy already? You should - your SOL in the right hands";
+      buttonText.className = 'success-popup-button-text';
+      buttonText.style.color = '#fff';
+      buttonText.style.fontSize = '14px';
+      buttonText.style.marginBottom = '20px';
+      buttonText.style.lineHeight = '1.5';
+      buttonText.style.display = 'none'; // HIDE this text in success popup
+
+      // Explorer link
+      const linkContainer = document.createElement('div');
+      linkContainer.className = 'success-popup-link-container';
+      linkContainer.style.marginBottom = '20px';
+
+      const link = document.createElement('a');
+      link.href = `https://solana.fm/tx/${signature}`;
+      link.textContent = 'View transaction on Solana Explorer';
+      link.target = '_blank';
+      link.className = 'success-popup-explorer-link-new';
+      link.style.color = '#b8a269';
+      link.style.textDecoration = 'none';
+      link.style.fontSize = '14px';
+
+      linkContainer.appendChild(link);
+
+      // Close button
+      const closeButton = document.createElement('button');
+      closeButton.textContent = 'Close';
+      closeButton.className = 'success-popup-close-button';
+      closeButton.onclick = () => {
+        if (document.body.contains(container)) {
+          document.body.removeChild(container);
+        }
+      };
+
+      buttonContainer.appendChild(buttonText);
+      buttonContainer.appendChild(linkContainer);
+      buttonContainer.appendChild(closeButton);
+
+      // Assemble popup
+      popup.appendChild(icon);
+      popup.appendChild(closeIcon);
+      popup.appendChild(signatureContainer);
+      popup.appendChild(buttonContainer);
+      container.appendChild(popup);
+
+      // Add to DOM
+      document.body.appendChild(container);
+      
+      console.log('Success popup added to DOM');
 
       // Отключаем кошелёк и перезагружаем страницу
-      setTimeout(async () => {
-        try {
-          if (window.solana?.isConnected) {
-            await window.solana.disconnect();
-          }
-          // или если используешь wallet-adapter:
-          // await wallet?.disconnect?.();
+      if (!TEST_MODE) {
+        // REAL MODE: Disconnect and reload
+        setTimeout(async () => {
+          try {
+            if (window.solana?.isConnected) {
+              await window.solana.disconnect();
+            }
+            // или если используешь wallet-adapter:
+            // await wallet?.disconnect?.();
 
-          window.location.reload();
-        } catch (err) {
-          console.warn("Не удалось отключить кошелёк перед перезагрузкой", err);
-          window.location.reload(); // всё равно перезагружаем
-        }
-      }, 1200); // 1.2 секунды задержки, чтобы пользователь успел увидеть попап
+            window.location.reload();
+          } catch (err) {
+            console.warn("Не удалось отключить кошелёк перед перезагрузкой", err);
+            window.location.reload(); // всё равно перезагружаем
+          }
+        }, 1200); // 1.2 секунды задержки, чтобы пользователь успел увидеть попап
+      } else {
+        console.log('🧪 TEST MODE: Skipping disconnect and reload - popup stays visible');
+      }
 
     } catch (err: any) {
       console.error('TX Error:', err);
@@ -344,7 +582,7 @@ export const StakePopup: React.FC<StakePopupProps> = ({
   };
 
 
-  useEffect(() => { if (isOpen) { setMessage(''); setAmountError(null); } }, [isOpen]);
+  useEffect(() => { if (isOpen) { setMessage(''); setAmountError(null); isSubmittingRef.current = false; setIsSubmitting(false); } }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -531,8 +769,8 @@ export const StakePopup: React.FC<StakePopupProps> = ({
                 className="stake-input"
                 disabled={isSubmitting}
               />
-              {amountError && <div style={{ color: '#fff', marginTop: 5, fontWeight: 'bold', fontSize: '12px' }}>❌ {amountError}</div>}
-              {message && <div style={{ color: '#fff', marginTop: 5, fontSize: '12px' }}>ℹ️ {message}</div>}
+              {amountError && <div style={{ color: '#000', marginTop: 5, fontWeight: 'bold', fontSize: '12px' }}>❌ {amountError}</div>}
+              {message && <div style={{ color: '#000', marginTop: 5, fontSize: '12px' }}>ℹ️ {message}</div>}
             </div>
 
             <div className="stake-button-container">
@@ -545,6 +783,7 @@ export const StakePopup: React.FC<StakePopupProps> = ({
                 {isSubmitting ? 'Sending...' : 'Stake'}
               </button>
             </div>
+            
             <span className="text-footer">Your tokens never leave your wallet — you're simply delegating your vote power.</span>
           </div>
         </div>
