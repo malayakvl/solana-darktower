@@ -8,6 +8,7 @@ import { GlobalWalletState } from '../widget/types';
 const WALLET_ICONS: Record<string, string> = {
   Phantom: '/wallets/phantom.svg',
   Solflare: '/wallets/solflare.png',
+  Backpack: '/wallets/backpack.png',
 };
 
 export const ConnectButton = () => {
@@ -63,14 +64,14 @@ export const ConnectButton = () => {
     setGlobalState(state);
   }, [connected, publicKey, wallet]);
 
-  // 3. Логика редиректа (Android)
+  // 3. Логика редиректа (мобильные устройства)
   useEffect(() => {
     // ВАЖНО: Если мы уже в кошельке (isInWalletBrowser), выходим СРАЗУ
     // Именно это предотвращает ошибку net::ERR_UNKNOWN_SCHEME
     if (!wallet?.adapter?.name || connected || isInWalletBrowser) return;
 
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    if (!isAndroid) return;
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isMobile) return;
 
     const walletName = wallet.adapter.name;
     const redirectKey = `rd_${walletName}`;
@@ -91,6 +92,19 @@ export const ConnectButton = () => {
       // solflare://ul/v1/browse/<URL>?ref=<ORIGIN>
       deepLink = `solflare://ul/v1/browse/${encodedUrl}?ref=${origin}`;
     }
+    else if (walletName === 'Backpack') {
+      // Backpack для iOS не поддерживает автоматический deeplink
+      // Пользователь должен открыть приложение вручную
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isIOS) {
+        // iOS: не открываем deeplink, чтобы не показывать страницу загрузки
+        console.log('Backpack on iOS: user needs to open app manually');
+        deepLink = ''; // Пустая строка - deeplink не сработает
+      } else {
+        // Android: используем https ссылку
+        deepLink = `https://backpack.app/browse/${encodedUrl}`;
+      }
+    }
 
     if (deepLink) {
       hasRedirectedRef.current = true;
@@ -98,7 +112,14 @@ export const ConnectButton = () => {
 
       // Используем небольшой таймаут
       setTimeout(() => {
-        window.location.href = deepLink;
+        // Для iOS пробуем window.open вместо window.location
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+        if (isIOS && walletName === 'Backpack') {
+          // iOS Backpack - пробуем открыть в новом окне
+          window.open(deepLink, '_blank');
+        } else {
+          window.location.href = deepLink;
+        }
       }, 150);
     }
   }, [wallet?.adapter?.name, connected, isInWalletBrowser]);
@@ -109,6 +130,7 @@ export const ConnectButton = () => {
     select(null as any);
     sessionStorage.removeItem('rd_Phantom');
     sessionStorage.removeItem('rd_Solflare');
+    sessionStorage.removeItem('rd_Backpack');
     hasRedirectedRef.current = false;
   };
 

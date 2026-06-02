@@ -8,6 +8,8 @@ import {
     PhantomWalletAdapter,
     SolflareWalletAdapter,
 } from '@solana/wallet-adapter-wallets';
+// @ts-ignore - Backpack adapter is deprecated but still installed
+import { BackpackWalletAdapter } from '@solana/wallet-adapter-backpack';
 
 interface Props {
     children: ReactNode;
@@ -21,6 +23,7 @@ export const WalletContextProvider: FC<Props> = ({ children }) => {
         () => [
             new PhantomWalletAdapter(),
             new SolflareWalletAdapter(),
+            new BackpackWalletAdapter(),
         ],
         []
     );

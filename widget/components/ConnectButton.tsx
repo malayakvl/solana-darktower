@@ -13,7 +13,7 @@ export const ConnectButton = () => {
       window.updateGlobalWalletState({
         connected,
         publicKey: publicKey ? publicKey.toBase58() : null,
-        walletName: wallet?.adapter.name.toLowerCase() || null
+        walletName: wallet?.adapter.name?.toLowerCase() || null
       });
     }
   }, [connected, publicKey, wallet]);

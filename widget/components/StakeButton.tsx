@@ -118,26 +118,90 @@ export const StakeButton = ({ className, onClick }: StakeButtonProps) => {
         }
       }
     }
-    if (globalState.walletName?.toLowerCase() === 'backpack' && !globalState.connected) {
-      console.log('⚡ Backpack detected in localStorage, waiting for adapter...');
+    // 4️⃣ Backpack special case - improved mobile support
+    const backpackProvider = (window as any).backpack;
+    if (backpackProvider && !globalState.connected) {
+      console.log('⚡ Backpack provider detected, trying to connect...');
       try {
-        await window.backpack.connect();
-        if (window.backpack.connected && window.backpack.publicKey) {
-          // теперь передаем в popup корректные props
-          const newState = {
-            connected: true,
-            publicKey: window.backpack.publicKey.toString(),
-            walletName: 'backpack',
-          };
-          if (window.updateGlobalWalletState) {
-            window.updateGlobalWalletState(newState);
+        // Check if already connected
+        if (backpackProvider.isConnected || backpackProvider.connected) {
+          console.log('Backpack already connected');
+          const publicKey = backpackProvider.publicKey?.toString() || backpackProvider.publicKey;
+          if (publicKey) {
+            const newState = {
+              connected: true,
+              publicKey: publicKey,
+              walletName: 'backpack',
+            };
+            if (window.updateGlobalWalletState) {
+              window.updateGlobalWalletState(newState);
+            }
+            setGlobalState(newState);
+            setIsPopupOpen(true);
+            return;
           }
-          setGlobalState(newState);
-          setIsPopupOpen(true);
-          return;
+        }
+        
+        // Try to connect if not already connected
+        if (backpackProvider.connect) {
+          console.log('Trying to connect Backpack...');
+          await backpackProvider.connect();
+          
+          // Wait a bit for connection to establish
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          const publicKey = backpackProvider.publicKey?.toString() || backpackProvider.publicKey;
+          if (publicKey && (backpackProvider.isConnected || backpackProvider.connected)) {
+            const newState = {
+              connected: true,
+              publicKey: publicKey,
+              walletName: 'backpack',
+            };
+            if (window.updateGlobalWalletState) {
+              window.updateGlobalWalletState(newState);
+            }
+            setGlobalState(newState);
+            setIsPopupOpen(true);
+            return;
+          }
         }
       } catch (e) {
-        console.warn('Backpack connect failed', e);
+        console.warn(' Backpack connect failed:', e);
+      }
+    }
+    
+    // 5️⃣ Check localStorage for Backpack
+    const storedBackpack = localStorage.getItem('walletState');
+    if (storedBackpack) {
+      const parsed = JSON.parse(storedBackpack);
+      if (parsed.connected && parsed.walletName?.toLowerCase() === 'backpack') {
+        console.log('⚡ Backpack found in localStorage, waiting for provider...');
+        // Wait for backpack provider to be available
+        let attempts = 0;
+        const maxAttempts = 10;
+        const checkBackpack = async () => {
+          const bp = (window as any).backpack;
+          if (bp && (bp.isConnected || bp.connected) && bp.publicKey) {
+            const newState = {
+              connected: true,
+              publicKey: bp.publicKey.toString(),
+              walletName: 'backpack',
+            };
+            if (window.updateGlobalWalletState) {
+              window.updateGlobalWalletState(newState);
+            }
+            setGlobalState(newState);
+            setIsPopupOpen(true);
+            return;
+          }
+          
+          attempts++;
+          if (attempts < maxAttempts) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            return checkBackpack();
+          }
+        };
+        await checkBackpack();
       }
     }
 
