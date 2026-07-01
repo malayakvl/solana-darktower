@@ -212,21 +212,382 @@ console.log('====== GET BALANCE =====')
       }).catch(() => { });
   }, [isOpen]);
 
+  const getWalletProvider = () => {
+    const w = window as any;
 
+    if (w.phantom?.solana?.isPhantom) {
+      console.log("Using Phantom");
+      return w.phantom.solana;
+    }
+
+    if (w.backpack?.solana) {
+      console.log("Using Backpack.solana");
+      return w.backpack.solana;
+    }
+
+    if (w.backpack) {
+      console.log("Using Backpack");
+      return w.backpack;
+    }
+
+    if (w.solflare) {
+      console.log("Using Solflare");
+      return w.solflare;
+    }
+
+    return w.solana;
+  };
+
+
+  const resolvePublicKey = () => {
+    if (publicKey) return publicKey;
+
+    const gw = (window as any)?.globalWalletState?.publicKey;
+    if (gw) return new PublicKey(gw);
+
+    const sol = (window as any)?.solana?.publicKey;
+    if (sol) return new PublicKey(sol.toString());
+
+    return null;
+  };
 
 
   const handleConfirm = async () => {
-    // --- TEMPORARILY DISABLED FOR UI TESTING ---
-    // const dummySignature = '5K9uN8P3WpY7z9L2X...DUMMY_SIGNATURE';
-    // if (typeof window !== 'undefined' && (window as any).showSuccessPopup) {
-    //   (window as any).showSuccessPopup(
-    //     `Transaction Successful!\n\nSignature: ${dummySignature}\n\nView on Solana Explorer: https://solana.fm/tx/${dummySignature}`
-    //   );
-    // }
-    // return;
+    try {
+      if (!walletKey) return;
 
-    // if (isSubmittingRef.current) return;
+      const num = parseFloat(amount);
+      if (isNaN(num) || num < MIN_STAKE) {
+        setAmountError(`Minimum ${MIN_STAKE} SOL`);
+        return;
+      }
 
+      setIsSubmitting(true);
+      setMessage("Preparing transaction...");
+
+      const walletPublicKey = new PublicKey(walletKey);
+
+      const { blockhash } = await connection.getLatestBlockhash("confirmed");
+
+      const rentExempt =
+          cachedRentExempt.current ||
+          (await connection.getMinimumBalanceForRentExemption(StakeProgram.space));
+
+      const lamports = Math.floor(num * LAMPORTS_PER_SOL) + rentExempt;
+
+      const stakeAccount = Keypair.generate();
+
+      // 1. build tx
+      const tx = new Transaction().add(
+          StakeProgram.createAccount({
+            fromPubkey: walletPublicKey,
+            stakePubkey: stakeAccount.publicKey,
+            authorized: {
+              staker: walletPublicKey,
+              withdrawer: walletPublicKey,
+            },
+            lamports,
+          })
+      );
+
+      tx.feePayer = walletPublicKey;
+      tx.recentBlockhash = blockhash;
+
+      // 2. IMPORTANT: sign stake account FIRST
+      tx.partialSign(stakeAccount);
+
+      setMessage("Waiting for wallet approval...");
+
+      // 3. pick provider
+      const provider =
+          (window as any).backpack?.solana ||
+          (window as any).phantom?.solana ||
+          (window as any).solflare ||
+          (window as any).solana;
+
+      if (!provider?.signTransaction) {
+        throw new Error("Wallet does not support signTransaction");
+      }
+
+      // 4. wallet signs LAST
+      const signedTx = await provider.signTransaction(tx);
+
+      setMessage("Sending transaction...");
+
+      const signature = await connection.sendRawTransaction(
+          signedTx.serialize(),
+          {
+            skipPreflight: false,
+            preflightCommitment: "confirmed",
+          }
+      );
+
+      setMessage("Confirming...");
+
+      await connection.confirmTransaction(signature, "confirmed");
+
+      setIsSubmitting(false);
+      setMessage("");
+
+      onClose();
+
+      alert(`Success!\n${signature}`);
+    } catch (err: any) {
+      console.error("TX ERROR:", err);
+      setIsSubmitting(false);
+      setAmountError(err?.message || "Transaction failed");
+    }
+  };
+
+
+
+  const _handleConfirm = async () => {
+    try {
+      if (!walletKey) return;
+
+      if (!cachedBlockhash.current || !cachedRentExempt.current) {
+        setAmountError('Loading details...');
+        return;
+      }
+
+      const num = parseFloat(amount);
+      if (isNaN(num) || num < MIN_STAKE) {
+        setAmountError(`Minimum ${MIN_STAKE} SOL`);
+        return;
+      }
+
+      setIsSubmitting(true);
+      setMessage('Preparing transaction...');
+
+      const walletPublicKey = new PublicKey(walletKey);
+
+      const { blockhash } = await connection.getLatestBlockhash('confirmed');
+
+      const rentExempt =
+          cachedRentExempt.current ||
+          (await connection.getMinimumBalanceForRentExemption(StakeProgram.space));
+
+      const lamports = Math.floor(num * LAMPORTS_PER_SOL) + rentExempt;
+
+      const stakeAccount = Keypair.generate();
+
+      // ─────────────────────────────
+      // STEP 1: CREATE STAKE ACCOUNT
+      // ─────────────────────────────
+      const createTx = new Transaction().add(
+          StakeProgram.createAccount({
+            fromPubkey: walletPublicKey,
+            stakePubkey: stakeAccount.publicKey,
+            authorized: {
+              staker: walletPublicKey,
+              withdrawer: walletPublicKey,
+            },
+            lamports,
+          })
+      );
+
+      createTx.feePayer = walletPublicKey;
+      createTx.recentBlockhash = blockhash;
+
+      setMessage('Waiting for wallet approval (create stake)...');
+
+      // const provider =
+      //     (window as any).phantom?.solana ||
+      //     (window as any).backpack?.solana ||
+      //     (window as any).solflare ||
+      //     (window as any).solana;
+
+      const provider = await getWalletProvider();
+
+      if (!provider?.signTransaction) {
+        throw new Error('Wallet does not support signTransaction');
+      }
+
+      // SIGN + SEND CREATE
+      const signedCreate = await provider.signTransaction(createTx);
+      signedCreate.partialSign(stakeAccount);
+
+      const createSig = await connection.sendRawTransaction(
+          signedCreate.serialize(),
+          {
+            skipPreflight: false,
+            preflightCommitment: 'confirmed',
+          }
+      );
+
+      setMessage('Confirming stake account...');
+
+      // wait create confirmation
+      await connection.confirmTransaction(createSig, 'confirmed');
+
+      // ─────────────────────────────
+      // STEP 2: DELEGATE (separate tx)
+      // ─────────────────────────────
+      setMessage('Delegating stake...');
+
+      const delegateTx = new Transaction().add(
+          StakeProgram.delegate({
+            stakePubkey: stakeAccount.publicKey,
+            authorizedPubkey: walletPublicKey,
+            votePubkey: VOTE_ACCOUNT,
+          })
+      );
+
+      delegateTx.feePayer = walletPublicKey;
+      delegateTx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
+
+      const signedDelegate = await provider.signTransaction(delegateTx);
+
+      const delegateSig = await connection.sendRawTransaction(
+          signedDelegate.serialize(),
+          {
+            skipPreflight: false,
+            preflightCommitment: 'confirmed',
+          }
+      );
+
+      await connection.confirmTransaction(delegateSig, 'confirmed');
+
+      setIsSubmitting(false);
+      setMessage('');
+
+      // onClose();
+
+      alert(`Success!\nStake: ${createSig}\nDelegate: ${delegateSig}`);
+      if (typeof window !== 'undefined' && (window as any).showSuccessPopup) {
+        (window as any).showSuccessPopup(
+            `Transaction Successful!\n\nStake: ${createSig}\nDelegate: ${delegateSig}\n\nView on Solana Explorer: https://solana.fm/tx/${createSig}`
+        );
+      }
+
+      // Отключаем кошелёк и перезагружаем страницу
+      setTimeout(async () => {
+        try {
+          if (window.solana?.isConnected) {
+            await window.solana.disconnect();
+          }
+          // или если используешь wallet-adapter:
+          // await wallet?.disconnect?.();
+
+          window.location.reload();
+        } catch (err) {
+          console.warn("Не удалось отключить кошелёк перед перезагрузкой", err);
+          window.location.reload(); // всё равно перезагружаем
+        }
+      }, 1200); // 1.2 секунды задержки, чтобы пользователь успел увидеть попап
+
+    } catch (err: any) {
+      console.error('TX ERROR:', err);
+      setIsSubmitting(false);
+      setAmountError(err?.message || 'Transaction failed');
+    }
+  };
+
+
+  const handleConfirm2 = async () => {
+    try {
+      if (!walletKey) return;
+
+      const num = parseFloat(amount);
+      if (isNaN(num) || num < MIN_STAKE) {
+        setAmountError(`Minimum ${MIN_STAKE} SOL`);
+        return;
+      }
+
+      setIsSubmitting(true);
+      setMessage('Preparing transaction...');
+
+      const walletPublicKey = new PublicKey(walletKey);
+
+      const { blockhash } = await connection.getLatestBlockhash('confirmed');
+
+      const rentExempt = await connection.getMinimumBalanceForRentExemption(
+          StakeProgram.space
+      );
+
+      const lamports = Math.floor(num * LAMPORTS_PER_SOL) + rentExempt;
+
+      const stakeAccount = Keypair.generate();
+
+      // 🔥 STEP 1 TX (ONLY CREATE + INIT)
+      const tx = new Transaction().add(
+          StakeProgram.createAccount({
+            fromPubkey: walletPublicKey,
+            stakePubkey: stakeAccount.publicKey,
+            authorized: {
+              staker: walletPublicKey,
+              withdrawer: walletPublicKey,
+            },
+            lamports,
+          })
+      );
+
+      tx.feePayer = walletPublicKey;
+      tx.recentBlockhash = blockhash;
+
+      setMessage('Waiting for wallet signature...');
+
+      const provider =
+          (window as any).phantom?.solana ||
+          (window as any).solflare ||
+          (window as any).backpack ||
+          (window as any).solana;
+
+      if (!provider?.signTransaction) {
+        throw new Error('Wallet does not support signTransaction');
+      }
+
+      const signedTx = await provider.signTransaction(tx);
+
+      signedTx.partialSign(stakeAccount);
+
+      setMessage('Sending transaction...');
+
+      const signature = await connection.sendRawTransaction(
+          signedTx.serialize(),
+          {
+            skipPreflight: false,
+            preflightCommitment: 'confirmed',
+          }
+      );
+
+      setMessage('Confirming on-chain...');
+
+      let confirmed = false;
+
+      for (let i = 0; i < 30; i++) {
+        const { value } = await connection.getSignatureStatuses([signature]);
+        const status = value[0];
+
+        if (status?.err) throw new Error(JSON.stringify(status.err));
+
+        if (
+            status?.confirmationStatus === 'confirmed' ||
+            status?.confirmationStatus === 'finalized'
+        ) {
+          confirmed = true;
+          break;
+        }
+
+        await new Promise(r => setTimeout(r, 1500));
+      }
+
+      if (!confirmed) throw new Error('Confirmation timeout');
+
+      setIsSubmitting(false);
+      setMessage('');
+
+      onClose();
+      alert(`Stake account created: ${signature}`);
+
+    } catch (err: any) {
+      console.error(err);
+      setIsSubmitting(false);
+      setAmountError(err?.message || 'Transaction failed');
+    }
+  };
+
+  const handleConfirmOld = async () => {
     if (!walletKey) {
       // setAmountError('Wallet not connected');
       return;
@@ -236,10 +597,6 @@ console.log('====== GET BALANCE =====')
       return;
     }
     const num = parseFloat(amount);
-    // if (globalWalletName === 'Solflare' && availableBalance !== null && num >= availableBalance - 0.000000001) {
-    //   setAmountError(`Not enough SOL`);
-    //   return;
-    // }
 
     if (isNaN(num) || num < MIN_STAKE) {
       setAmountError(`Minimum ${MIN_STAKE} SOL`);
@@ -265,6 +622,8 @@ console.log('====== GET BALANCE =====')
       const lamports = Math.floor(num * LAMPORTS_PER_SOL) + rentExempt;
 
       const stakeAccount = Keypair.generate();
+
+
       
       // Create PublicKey from walletKey string
       const walletPublicKey = new PublicKey(walletKey!);
@@ -358,9 +717,10 @@ console.log('====== GET BALANCE =====')
 
       // Let Phantom sign first (this is what removes the warning)
       const signedTx = await provider.signTransaction(tx);
-
       // Then apply the stakeAccount signature
       signedTx.partialSign(stakeAccount);
+
+      const sig = await provider.sendTransaction(tx, connection);
 
       // Now send the fully signed transaction ourselves
       setMessage('Sending transaction...');
